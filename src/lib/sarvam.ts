@@ -42,8 +42,11 @@ export async function speechToText(
   filename: string,
   opts: { mode: 'codemix' | 'transcribe' | 'verbatim'; languageCode: string; words: boolean },
 ): Promise<SttResult> {
+  // Phones send "audio/webm;codecs=opus"; Sarvam accepts only the bare type ("audio/webm").
+  const bareType = (audio.type || 'audio/webm').split(';')[0].trim();
+  const file = new Blob([await audio.arrayBuffer()], { type: bareType });
   const form = new FormData();
-  form.append('file', audio, filename);
+  form.append('file', file, filename);
   form.append('model', 'saaras:v4');
   form.append('mode', opts.mode);
   form.append('language_code', opts.languageCode);
