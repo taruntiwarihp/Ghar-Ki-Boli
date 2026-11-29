@@ -46,6 +46,12 @@ export async function POST(req: Request) {
       const est = estimateClip(r.words, lang.script);
       return Response.json(est);
     }
+    if (purpose === 'chat') {
+      // Talk with Boli: the child's reply. Needs the words (for Boli) AND the estimate (for stars).
+      const lang = homeLang(String(form.get('home') ?? 'tamil'));
+      const r = await speechToText(audio, filename, { mode: 'codemix', languageCode: 'unknown', words: true });
+      return Response.json({ transcript: r.transcript, ...estimateClip(r.words, lang.script) });
+    }
     if (purpose === 'ask') {
       const r = await speechToText(audio, filename, { mode: 'transcribe', languageCode: 'unknown', words: false });
       return Response.json({ transcript: r.transcript, languageCode: r.languageCode });

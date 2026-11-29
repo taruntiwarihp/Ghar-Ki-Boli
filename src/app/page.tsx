@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ask } from '@/components/Ask';
+import { Boli } from '@/components/Boli';
 import { Icon } from '@/components/Icon';
 import { Listen } from '@/components/Listen';
 import { Practice } from '@/components/Practice';
@@ -10,9 +11,10 @@ import { Week } from '@/components/Week';
 import { samplePractice, sampleSessions } from '@/lib/sample';
 import { loadPractice, loadProfile, loadSessions, type PracticeAttempt, type Profile, type Session } from '@/lib/store';
 
-type Tab = 'listen' | 'ask' | 'practice' | 'week' | 'settings';
+type Tab = 'boli' | 'listen' | 'ask' | 'practice' | 'week' | 'settings';
 
 const TABS: { id: Exclude<Tab, 'settings'>; icon: string; label: string }[] = [
+  { id: 'boli', icon: 'face', label: 'Boli' },
   { id: 'listen', icon: 'mic', label: 'Listen' },
   { id: 'ask', icon: 'chat', label: 'Ask' },
   { id: 'practice', icon: 'practice', label: 'Practice' },
@@ -22,7 +24,7 @@ const TABS: { id: Exclude<Tab, 'settings'>; icon: string; label: string }[] = [
 export default function Home() {
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [tab, setTab] = useState<Tab>('listen');
+  const [tab, setTab] = useState<Tab>('boli');
   const [sessions, setSessions] = useState<Session[]>([]);
   const [practice, setPractice] = useState<PracticeAttempt[]>([]);
   const [isSample, setSample] = useState(false);
@@ -62,6 +64,7 @@ export default function Home() {
       </header>
 
       <main>
+        {tab === 'boli' && <Boli profile={profile} onSaved={refresh} />}
         {tab === 'listen' && <Listen profile={profile} />}
         {tab === 'ask' && <Ask profile={profile} sessions={data.sessions} practice={data.practice} isSample={isSample} />}
         {tab === 'practice' && <Practice profile={profile} onSaved={refresh} />}
@@ -73,7 +76,7 @@ export default function Home() {
             initial={profile}
             onDone={(p) => {
               setProfile(p);
-              setTab('listen');
+              setTab('boli');
             }}
           />
         )}

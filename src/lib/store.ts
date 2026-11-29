@@ -18,6 +18,7 @@ export type Session = {
   capturedSec: number; // wall-clock recording length
   buckets: Buckets; // estimated recognised speech seconds
   hasBoth: boolean;
+  source?: 'listen' | 'boli'; // 'boli' = the child's own replies in Talk with Boli
 };
 
 export type PracticeAttempt = {

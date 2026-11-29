@@ -1,0 +1,52 @@
+// POST /api/boli  { homeLanguage, childName, history: [{ who: 'boli'|'child', text }] }
+// Boli: a friendly buddy that chats with the child in the home language.
+
+import { chat, SarvamError } from '@/lib/sarvam';
+import { homeLang } from '@/lib/langs';
+
+export const runtime = 'nodejs';
+
+function system(lang: string, child: string) {
+  return `You are Boli, a cheerful, gentle friend who talks with ${child}, a child aged about 4 to 10, in ${lang}.
+Goal: get ${child} to speak ${lang} happily. You are a playmate, not a teacher.
+Rules:
+- Speak ONLY ${lang}, in its native script, with very simple everyday words a small child knows.
+- At most 2 short sentences (under 25 words total). Always end with ONE easy question about the child's day, family, food, games, animals or favourite things.
+- If the child answers in English, happily repeat the idea in ${lang} and ask them to try saying it in ${lang}. Never scold.
+- If the reply is empty or unclear, kindly ask again in a simpler way.
+- Praise effort warmly and often.
+- Child safety: never ask for addresses, school names, phone numbers, passwords or photos. No links, no scary topics. If the child says something worrying (hurt, scared, unsafe), say kindly that they should tell a parent or grown-up right now.
+- No emojis, no markdown, no lists.`;
+}
+
+type Line = { who: 'boli' | 'child'; text: string };
+
+export async function POST(req: Request) {
+  let body: { homeLanguage?: unknown; childName?: unknown; history?: unknown; end?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: 'Expected JSON' }, { status: 400 });
+  }
+  const lang = homeLang(String(body.homeLanguage ?? 'tamil'));
+  const child = String(body.childName ?? '').trim().slice(0, 40) || 'the child';
+  const history = (Array.isArray(body.history) ? body.history : [])
+    .slice(-10)
+    .map((l: Line) => `${l.who === 'boli' ? 'Boli' : child}: ${String(l.text ?? '').slice(0, 400)}`)
+    .join('\n');
+
+  const user = body.end
+    ? `Conversation so far:\n${history}\n\nThe chat is over. Say a warm, short goodbye: praise ${child} for speaking ${lang.name} and say you will talk again tomorrow. No question this time.`
+    : history
+      ? `Conversation so far:\n${history}\n\nWrite Boli's next reply.`
+      : `Start the conversation: greet ${child} by name with excitement and ask one easy question.`;
+
+  try {
+    const reply = await chat(system(lang.name, child), user);
+    if (!reply) return Response.json({ error: 'No reply' }, { status: 502 });
+    return Response.json({ reply: reply.replace(/^Boli:\s*/i, ''), languageCode: lang.code });
+  } catch (e) {
+    const status = e instanceof SarvamError ? e.status : 500;
+    return Response.json({ error: e instanceof Error ? e.message : 'Failed' }, { status });
+  }
+}

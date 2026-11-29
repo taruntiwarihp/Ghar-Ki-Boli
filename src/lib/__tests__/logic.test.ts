@@ -41,3 +41,15 @@ test('repeat check scoring', () => {
   assert.equal(scoreAttempt('rabbit', 'wabbit'), 'wrong'); // first letter is the target sound
   assert.equal(scoreAttempt('sun', ''), 'unsure');
 });
+
+import { streak, starDays, STAR_SEC } from '../streak.ts';
+
+test('stars need enough home-language speech; streak counts back from today or yesterday', () => {
+  const now = new Date(2026, 10, 29);
+  const s = (d: number, sec: number) => ({ date: `2026-11-${d}`, buckets: { homeSec: sec } });
+  assert.ok(starDays([s(29, STAR_SEC)]).has('2026-11-29'));
+  assert.ok(!starDays([s(29, STAR_SEC - 1)]).has('2026-11-29'));
+  assert.equal(streak([s(27, 20), s(28, 20), s(29, 10), s(29, 10)], now), 3);
+  assert.equal(streak([s(27, 20), s(28, 20)], now), 2); // today not done yet: streak kept
+  assert.equal(streak([s(26, 20), s(28, 0)], now), 0);
+});

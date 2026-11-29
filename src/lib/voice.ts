@@ -46,7 +46,7 @@ export async function speak(text: string, languageCode: string): Promise<void> {
 
 export async function transcribe(
   blob: Blob,
-  purpose: 'listen' | 'ask' | 'practice',
+  purpose: 'listen' | 'ask' | 'practice' | 'chat',
   home?: string,
 ): Promise<Record<string, unknown>> {
   const form = new FormData();

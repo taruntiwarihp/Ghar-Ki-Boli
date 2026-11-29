@@ -94,3 +94,35 @@ export function recordClip(stream: MediaStream, maxSec: number) {
 }
 
 export const SILENCE_PEAK = 0.015;
+
+/**
+ * Turn-taking for conversation: records until the speaker has talked and then gone
+ * quiet for `quietSec`, or until `maxSec`. If nobody speaks within `waitSec`, stops early.
+ * Returns heardSpeech=false when nothing loud enough was said.
+ */
+export function recordTurn(
+  stream: MediaStream,
+  level: () => number,
+  opts = { maxSec: 15, quietSec: 1.4, waitSec: 8 },
+) {
+  const clip = recordClip(stream, opts.maxSec);
+  const t0 = performance.now();
+  let spoke = false;
+  let lastLoud = t0;
+  const timer = window.setInterval(() => {
+    const now = performance.now();
+    if (level() > SILENCE_PEAK * 1.5) {
+      spoke = true;
+      lastLoud = now;
+    }
+    if (spoke && now - lastLoud > opts.quietSec * 1000) clip.stop();
+    if (!spoke && now - t0 > opts.waitSec * 1000) clip.stop();
+  }, 100);
+  return {
+    stop: clip.stop,
+    done: clip.done.then((r) => {
+      window.clearInterval(timer);
+      return { ...r, heardSpeech: spoke };
+    }),
+  };
+}
