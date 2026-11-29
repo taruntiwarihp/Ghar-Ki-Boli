@@ -9,7 +9,7 @@ export type TimedWord = { text: string; start: number | null; end: number | null
 
 export type Buckets = { homeSec: number; englishSec: number; unclearSec: number };
 
-export type ClipEstimate = Buckets & { hasBoth: boolean; words: number };
+export type ClipEstimate = Buckets & { hasBoth: boolean; words: number; homeWords: number };
 
 export type Bucket = 'home' | 'english' | 'unclear';
 
@@ -30,7 +30,7 @@ export function classifyWord(text: string, script: [number, number]): Bucket {
 }
 
 export function estimateClip(words: TimedWord[], script: [number, number]): ClipEstimate {
-  const out: ClipEstimate = { homeSec: 0, englishSec: 0, unclearSec: 0, hasBoth: false, words: 0 };
+  const out: ClipEstimate = { homeSec: 0, englishSec: 0, unclearSec: 0, hasBoth: false, words: 0, homeWords: 0 };
   let sawHome = false;
   let sawEnglish = false;
   for (const w of words) {
@@ -41,6 +41,7 @@ export function estimateClip(words: TimedWord[], script: [number, number]): Clip
     out.words++;
     if (b === 'home') {
       out.homeSec += dur;
+      out.homeWords++;
       sawHome = true;
     } else if (b === 'english') {
       out.englishSec += dur;

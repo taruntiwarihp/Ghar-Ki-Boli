@@ -42,7 +42,13 @@ test('repeat check scoring', () => {
   assert.equal(scoreAttempt('sun', ''), 'unsure');
 });
 
-import { streak, starDays, STAR_SEC } from '../streak.ts';
+import { streak, starDays, STAR_SEC, STAR_WORDS } from '../streak.ts';
+
+test('a day with enough home-language words earns a star', () => {
+  const day = { date: '2026-11-29', buckets: { homeSec: 4 }, homeWords: STAR_WORDS };
+  assert.ok(starDays([day]).has('2026-11-29'));
+  assert.ok(!starDays([{ ...day, homeWords: STAR_WORDS - 1 }]).has('2026-11-29'));
+});
 
 test('stars need enough home-language speech; streak counts back from today or yesterday', () => {
   const now = new Date(2026, 10, 29);

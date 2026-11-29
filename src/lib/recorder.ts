@@ -31,6 +31,8 @@ export function meter(stream: MediaStream) {
   const AC: typeof AudioContext =
     window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new AC();
+  // Some phones create the context "suspended"; a silent meter would skip every clip.
+  ctx.resume().catch(() => {});
   const src = ctx.createMediaStreamSource(stream);
   const an = ctx.createAnalyser();
   an.fftSize = 2048;

@@ -4,42 +4,61 @@ import { useEffect, useRef, useState } from 'react';
 import { addBuckets, EMPTY, total, type Buckets } from '@/lib/classify';
 import { homeLang } from '@/lib/langs';
 import { closeMic, meter, openMic, recordTurn } from '@/lib/recorder';
-import { STAR_SEC, streak, weekStars } from '@/lib/streak';
+import { dayTotals, STAR_WORDS, streak, weekStars } from '@/lib/streak';
 import { addSession, loadSessions, today, type Profile, type Session } from '@/lib/store';
-import { fmtDuration, speak, stopSpeaking, transcribe } from '@/lib/voice';
+import { speak, stopSpeaking, transcribe } from '@/lib/voice';
 import { BoliFace } from './BoliFace';
 
 const MAX_TURNS = 6; // child replies per chat
+
+const TOPICS = [
+  { id: 'day', icon: '☀️', label: 'My day' },
+  { id: 'food', icon: '🍛', label: 'Food' },
+  { id: 'animals', icon: '🐘', label: 'Animals' },
+  { id: 'family', icon: '👵', label: 'Family' },
+  { id: 'story', icon: '📖', label: 'Story' },
+];
 
 type Line = { who: 'boli' | 'child'; text: string };
 type Phase = 'idle' | 'thinking' | 'talking' | 'listening' | 'checking' | 'done';
 
 export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
   const lang = homeLang(profile.homeLanguage);
-  const child = profile.childName || 'friend';
+  const childName = profile.childName || '';
   const [phase, setPhase] = useState<Phase>('idle');
+  const [topic, setTopic] = useState('day');
   const [lines, setLines] = useState<Line[]>([]);
-  const [spoken, setSpoken] = useState<Buckets>(EMPTY);
+  const [words, setWords] = useState(0); // home-language words this chat
+  const [newStar, setNewStar] = useState(false);
   const [error, setError] = useState('');
   const [sessions, setSessions] = useState<Session[]>([]);
   const running = useRef(false);
   const stopTurn = useRef<() => void>(() => {});
   const bottom = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setSessions(loadSessions()), []);
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [lines, phase]);
-  useEffect(() => () => {
-    running.current = false;
-    stopTurn.current();
-    stopSpeaking();
+  useEffect(() => {
+    setSessions(loadSessions());
   }, []);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and an effect
+  // must return nothing or a cleanup function (returning it crashed the screen).
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [lines, phase]);
+  useEffect(
+    () => () => {
+      running.current = false;
+      stopTurn.current();
+      stopSpeaking();
+    },
+    [],
+  );
 
   async function boliSays(history: Line[], end = false): Promise<Line[]> {
     setPhase('thinking');
     const res = await fetch('/api/boli', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ homeLanguage: profile.homeLanguage, childName: profile.childName, history, end }),
+      body: JSON.stringify({ homeLanguage: profile.homeLanguage, childName, history, end, topic }),
     });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error ?? 'Boli could not answer');
@@ -53,7 +72,8 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
   async function start() {
     setError('');
     setLines([]);
-    setSpoken(EMPTY);
+    setWords(0);
+    setNewStar(false);
     let stream: MediaStream;
     try {
       stream = await openMic();
@@ -63,8 +83,11 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     }
     const m = meter(stream);
     running.current = true;
+    const before = dayTotals(sessions, today());
+    const hadStar = before.words >= STAR_WORDS || before.sec >= 15;
     let history: Line[] = [];
     let said: Buckets = EMPTY;
+    let homeWords = 0;
     let talkSec = 0;
     let misses = 0;
 
@@ -72,7 +95,7 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
       history = await boliSays(history);
       for (let turn = 0; turn < MAX_TURNS && running.current; turn++) {
         setPhase('listening');
-        const t = recordTurn(stream, m.level);
+        const t = recordTurn(stream, m.level, { maxSec: 15, quietSec: 1.3, waitSec: 6 });
         stopTurn.current = t.stop;
         const rec = await t.done;
         if (!running.current) break;
@@ -80,11 +103,15 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
         let text = '';
         if (rec.heardSpeech) {
           setPhase('checking');
-          const r = (await transcribe(rec.blob, 'chat', profile.homeLanguage)) as unknown as Buckets & { transcript: string };
+          const r = (await transcribe(rec.blob, 'chat', profile.homeLanguage)) as unknown as Buckets & {
+            transcript: string;
+            homeWords: number;
+          };
           text = String(r.transcript ?? '').trim();
           said = addBuckets(said, r);
+          homeWords += r.homeWords ?? 0;
           talkSec += rec.seconds;
-          setSpoken(said);
+          setWords(homeWords);
         }
         if (!text) {
           misses++;
@@ -115,9 +142,13 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
         buckets: said,
         hasBoth: said.homeSec > 0 && said.englishSec > 0,
         source: 'boli',
+        homeWords,
       });
       onSaved();
-      setSessions(loadSessions());
+      const all = loadSessions();
+      setSessions(all);
+      const after = dayTotals(all, today());
+      if (!hadStar && (after.words >= STAR_WORDS || after.sec >= 15)) setNewStar(true);
     }
     setPhase('done');
   }
@@ -128,16 +159,35 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     stopSpeaking();
   }
 
+  async function share() {
+    const who = childName || 'Our child';
+    const text = `${who} said ${todayWords} ${lang.name} words today with Boli! ${run > 1 ? `${run}-day streak ★` : '★'} — Ghar Ki Boli`;
+    if (navigator.share) {
+      navigator.share({ text }).catch(() => {});
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+  }
+
   const days = weekStars(sessions);
   const run = streak(sessions);
-  const todaySec = sessions.filter((s) => s.date === today()).reduce((a, s) => a + s.buckets.homeSec, 0);
-  const mood = phase === 'talking' ? 'talking' : phase === 'listening' ? 'listening' : phase === 'thinking' || phase === 'checking' ? 'thinking' : phase === 'done' ? 'happy' : 'idle';
+  const todayWords = dayTotals(sessions, today()).words;
+  const toStar = Math.max(0, STAR_WORDS - todayWords);
+  const mood =
+    phase === 'talking' ? 'talking'
+    : phase === 'listening' ? 'listening'
+    : phase === 'thinking' || phase === 'checking' ? 'thinking'
+    : phase === 'done' ? 'happy'
+    : 'idle';
   const active = phase !== 'idle' && phase !== 'done';
 
   return (
     <div className="screen boli">
       <div className="stars" aria-label={`${run}-day streak`}>
-        <div className="streak">{run > 0 ? `${run}-day streak` : 'Start a streak today'}</div>
+        <div className="streak">
+          <span>{run > 0 ? <><b>{run}</b>-day streak</> : 'Start a streak today'}</span>
+          <small>{toStar > 0 ? `${toStar} more ${lang.name} words for today’s star` : 'Today’s star earned!'}</small>
+        </div>
         <div className="week-stars">
           {days.map((d) => (
             <span key={d.date} className={d.star ? 'on' : ''}>
@@ -148,17 +198,42 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
         </div>
       </div>
 
+      {newStar && (
+        <div className="confetti" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, i) => (
+            <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.12}s`, background: ['#fbbc04', '#1a73e8', '#34a853', '#ea4335'][i % 4] }} />
+          ))}
+        </div>
+      )}
+
       <div className="hero">
         <BoliFace mood={mood} />
-        <h1>{active ? 'Boli' : `Talk with Boli`}</h1>
+        {active && words > 0 && (
+          <div className="wordcount" key={words}>
+            {words} {lang.name} {words === 1 ? 'word' : 'words'}!
+          </div>
+        )}
+        <h1>{active ? 'Boli' : 'Talk with Boli'}</h1>
         <p className="lead">
-          {phase === 'idle' && `Boli chats with ${profile.childName || 'your child'} in ${lang.name}.`}
+          {phase === 'idle' && `Pick a topic, then chat in ${lang.name}.`}
           {phase === 'thinking' && 'Boli is thinking…'}
           {phase === 'talking' && 'Boli is talking…'}
-          {phase === 'listening' && `Your turn, ${child}! Speak now.`}
+          {phase === 'listening' && `Your turn${childName ? `, ${childName}` : ''}! Speak now.`}
           {phase === 'checking' && 'Boli is listening carefully…'}
-          {phase === 'done' && (total(spoken) >= 1 ? `You spoke ${fmtDuration(spoken.homeSec)} of ${lang.name}!` : 'Let’s talk again soon!')}
+          {phase === 'done' && (words > 0 ? `You said ${words} ${lang.name} words!` : 'Let’s talk again soon!')}
         </p>
+
+        {!active && (
+          <div className="topics">
+            {TOPICS.map((t) => (
+              <button key={t.id} className={topic === t.id ? 'topic on' : 'topic'} onClick={() => setTopic(t.id)}>
+                <span>{t.icon}</span>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {!active ? (
           <button className="primary big" onClick={start}>
             {phase === 'done' ? 'Talk again' : 'Start talking'}
@@ -173,18 +248,24 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
         )}
       </div>
 
-      {phase === 'done' && todaySec >= STAR_SEC && <div className="earned">★ Star earned today!</div>}
-      {phase === 'done' && todaySec < STAR_SEC && total(spoken) >= 1 && (
-        <p className="hint center">Speak {Math.ceil(STAR_SEC - todaySec)} more seconds of {lang.name} today to earn a star.</p>
+      {phase === 'done' && newStar && <div className="earned">★ Star earned today!</div>}
+      {phase === 'done' && todayWords > 0 && (
+        <div className="center">
+          <button className="ghost" onClick={share}>Share with Dadi / Paati</button>
+        </div>
       )}
 
       {lines.length > 0 && (
         <div className="chatlog">
-          {lines.map((l, i) => (
-            <div key={i} className={l.who === 'boli' ? 'bubble boli-b' : 'bubble child-b'}>
-              {l.text}
-            </div>
-          ))}
+          {lines.map((l, i) =>
+            l.who === 'child' && l.text === '(no answer)' ? (
+              <div key={i} className="bubble child-b quiet">…</div>
+            ) : (
+              <div key={i} className={l.who === 'boli' ? 'bubble boli-b' : 'bubble child-b'}>
+                {l.text}
+              </div>
+            ),
+          )}
           <div ref={bottom} />
         </div>
       )}

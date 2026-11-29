@@ -40,6 +40,19 @@ export function sampleSessions(): Session[] {
         hasBoth: true,
       });
     }
+    // Talk with Boli: the child's own home-language words, growing over two weeks.
+    if (i % 4 !== 2) {
+      const w = 4 + Math.round((13 - i) * 1.4 + r() * 5);
+      out.push({
+        id: `b${i}`,
+        date: today(d),
+        capturedSec: 20 + w,
+        buckets: { homeSec: Math.round(w * 0.45), englishSec: 3, unclearSec: 1 },
+        hasBoth: true,
+        source: 'boli',
+        homeWords: w,
+      });
+    }
   }
   return out;
 }

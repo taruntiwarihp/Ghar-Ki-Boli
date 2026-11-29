@@ -19,6 +19,7 @@ export type Session = {
   buckets: Buckets; // estimated recognised speech seconds
   hasBoth: boolean;
   source?: 'listen' | 'boli'; // 'boli' = the child's own replies in Talk with Boli
+  homeWords?: number; // home-language words the child said (Boli chats)
 };
 
 export type PracticeAttempt = {

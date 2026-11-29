@@ -6,13 +6,26 @@ import { homeLang } from '@/lib/langs';
 
 export const runtime = 'nodejs';
 
-function system(lang: string, child: string) {
+const TOPICS: Record<string, string> = {
+  day: 'Topic: the child\'s day — what they did, played, learned.',
+  food: 'Topic: food — favourite foods, what they ate, sweets, fruits, cooking with family.',
+  animals: 'Topic: animals — pets, zoo animals, animal sounds, which animal they would like to be.',
+  family: 'Topic: family — grandparents, siblings, cousins, festivals, visiting relatives.',
+  story: 'Topic: make up a story TOGETHER. Each turn add ONE short story sentence, then ask the child what happens next.',
+};
+
+function system(lang: string, child: string, topic: string) {
+  return systemBase(lang, child).replace('{TOPIC}', TOPICS[topic] ?? TOPICS.day);
+}
+
+function systemBase(lang: string, child: string) {
   return `You are Boli, a cheerful, gentle friend who talks with ${child}, a child aged about 4 to 10, in ${lang}.
 Goal: get ${child} to speak ${lang} happily. You are a playmate, not a teacher.
 Rules:
 - Speak ONLY ${lang}, in its native script, with very simple everyday words a small child knows.
-- At most 2 short sentences (under 25 words total). Always end with ONE easy question about the child's day, family, food, games, animals or favourite things.
-- If the child answers in English, happily repeat the idea in ${lang} and ask them to try saying it in ${lang}. Never scold.
+- VERY short: one short reaction + ONE easy question. Under 16 words in total. Small children lose interest in long sentences.
+- {TOPIC}
+- If the child answers in English, happily say the idea back in ${lang} and invite them to say it in ${lang}. Only offer words that really have a common ${lang} word (food, colours, family, body, animals) — never ask them to "translate" English words everyone uses, like cricket, pizza, phone. Never scold.
 - If the reply is empty or unclear, kindly ask again in a simpler way.
 - Praise effort warmly and often.
 - Child safety: never ask for addresses, school names, phone numbers, passwords or photos. No links, no scary topics. If the child says something worrying (hurt, scared, unsafe), say kindly that they should tell a parent or grown-up right now.
@@ -22,7 +35,7 @@ Rules:
 type Line = { who: 'boli' | 'child'; text: string };
 
 export async function POST(req: Request) {
-  let body: { homeLanguage?: unknown; childName?: unknown; history?: unknown; end?: unknown };
+  let body: { homeLanguage?: unknown; childName?: unknown; history?: unknown; end?: unknown; topic?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -39,10 +52,10 @@ export async function POST(req: Request) {
     ? `Conversation so far:\n${history}\n\nThe chat is over. Say a warm, short goodbye: praise ${child} for speaking ${lang.name} and say you will talk again tomorrow. No question this time.`
     : history
       ? `Conversation so far:\n${history}\n\nWrite Boli's next reply.`
-      : `Start the conversation: greet ${child} by name with excitement and ask one easy question.`;
+      : `Start the conversation: greet ${child} by name with excitement and ask one easy question on the topic.`;
 
   try {
-    const reply = await chat(system(lang.name, child), user);
+    const reply = await chat(system(lang.name, child, String(body.topic ?? 'day')), user);
     if (!reply) return Response.json({ error: 'No reply' }, { status: 502 });
     return Response.json({ reply: reply.replace(/^Boli:\s*/i, ''), languageCode: lang.code });
   } catch (e) {

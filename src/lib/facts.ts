@@ -11,7 +11,8 @@ export type Day = {
   label: string; // Mon, Tue …
   capturedSec: number;
   sessions: number;
-  buckets: Buckets;
+  buckets: Buckets; // family listening only (Boli chats are the child's own speech, kept apart)
+  boliWords: number; // home-language words the child said with Boli
   practice: { correct: number; wrong: number; unsure: number };
 };
 
@@ -21,7 +22,8 @@ export function lastDays(sessions: Session[], practice: PracticeAttempt[], n = 7
     const d = new Date();
     d.setDate(d.getDate() - i);
     const date = today(d);
-    const ss = sessions.filter((s) => s.date === date);
+    const all = sessions.filter((s) => s.date === date);
+    const ss = all.filter((s) => s.source !== 'boli');
     const pp = practice.filter((p) => p.date === date);
     days.push({
       date,
@@ -29,6 +31,7 @@ export function lastDays(sessions: Session[], practice: PracticeAttempt[], n = 7
       capturedSec: ss.reduce((a, s) => a + s.capturedSec, 0),
       sessions: ss.length,
       buckets: ss.reduce((a, s) => addBuckets(a, s.buckets), EMPTY),
+      boliWords: all.filter((s) => s.source === 'boli').reduce((a, s) => a + (s.homeWords ?? 0), 0),
       practice: {
         correct: pp.filter((p) => p.result === 'correct').length,
         wrong: pp.filter((p) => p.result === 'wrong').length,
@@ -45,7 +48,8 @@ export function weekTotals(days: Day[]) {
   const sessions = days.reduce((a, d) => a + d.sessions, 0);
   const correct = days.reduce((a, d) => a + d.practice.correct, 0);
   const wrong = days.reduce((a, d) => a + d.practice.wrong, 0);
-  return { buckets, capturedSec, sessions, correct, wrong };
+  const boliWords = days.reduce((a, d) => a + d.boliWords, 0);
+  return { buckets, capturedSec, sessions, correct, wrong, boliWords };
 }
 
 export function practicePct(correct: number, wrong: number): number | null {
@@ -81,6 +85,11 @@ export function buildFacts(profile: Profile, sessions: Session[], practice: Prac
         minutesRecorded: Math.round(d.capturedSec / 60),
         homePct: total(d.buckets) >= 1 ? shares(d.buckets)!.home : null,
       })),
+    },
+    talkWithBoli: {
+      note: `the child's OWN ${lang.name} words in chats with the Boli buddy`,
+      homeWordsToday: todayDay.boliWords,
+      homeWordsLast7Days: week.boliWords,
     },
     repeatPractice: {
       sound: profile.sound.toUpperCase(),

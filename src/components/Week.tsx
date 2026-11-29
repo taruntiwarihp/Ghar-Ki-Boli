@@ -84,6 +84,28 @@ export function Week({
 
       <div className="card">
         <div className="card-head">
+          <b>{lang.name} words with Boli</b>
+          <small>said by {profile.childName || 'your child'}</small>
+        </div>
+        <p className="big-stat"><b>{week.boliWords}</b> words this week</p>
+        <div className="days">
+          {(() => {
+            const maxW = Math.max(10, ...days.map((d) => d.boliWords));
+            return days.map((d) => (
+              <div key={d.date} className="day">
+                <div className="col">
+                  {d.boliWords ? <span className="home" style={{ height: `${(d.boliWords / maxW) * 100}%` }} /> : <span className="none" />}
+                </div>
+                <small>{d.label}</small>
+                <small className="muted">{d.boliWords || '–'}</small>
+              </div>
+            ));
+          })()}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-head">
           <b>Repeat practice · sound {sound.toUpperCase()}</b>
           <small>{week.correct + week.wrong} attempts</small>
         </div>

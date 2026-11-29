@@ -9,7 +9,7 @@ import { fmtDuration, speak, stopSpeaking, transcribe } from '@/lib/voice';
 import { Icon } from './Icon';
 import { LangBar } from './LangBar';
 
-const CLIP_SEC = 25; // Sarvam REST limit is 30 s
+const CLIP_SEC = 12; // short clips so the bar updates while you talk (Sarvam limit is 30 s)
 const MAX_SESSION_SEC = 10 * 60;
 
 type Phase = 'idle' | 'recording' | 'finishing' | 'done';
