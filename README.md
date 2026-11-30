@@ -8,6 +8,7 @@ Built for **Build for Bharat** (Scaler × Wispr Flow), Round 2 — theme *Inclus
 |---|---|
 | 🌐 **Live app** | _LIVE_LINK_ (open on your phone in Chrome) |
 | 🎬 **3-min demo** | _VIDEO_LINK_ |
+| 📑 **Pitch deck** | [docs/Ghar-Ki-Boli-Pitch-Deck.pdf](docs/Ghar-Ki-Boli-Pitch-Deck.pdf) |
 | 🚀 **Deploy your own** | [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftaruntiwarihp%2FGhar-Ki-Boli&env=SARVAM_API_KEY&envDescription=Your%20Sarvam%20AI%20API%20key&envLink=https%3A%2F%2Fdashboard.sarvam.ai&project-name=ghar-ki-boli&repository-name=ghar-ki-boli) — asks for one key, done in ~1 minute |
 
 ---
