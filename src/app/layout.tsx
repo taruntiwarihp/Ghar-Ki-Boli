@@ -15,7 +15,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      {/* Extensions like Grammarly add attributes to <body> before React loads;
+          ignore that one-level mismatch instead of showing a hydration error. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
