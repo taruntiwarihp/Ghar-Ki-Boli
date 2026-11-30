@@ -3,6 +3,7 @@
 
 import { chat, SarvamError } from '@/lib/sarvam';
 import { homeLang } from '@/lib/langs';
+import { limit } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -35,6 +36,8 @@ Rules:
 type Line = { who: 'boli' | 'child'; text: string };
 
 export async function POST(req: Request) {
+  const limited = limit(req);
+  if (limited) return limited;
   let body: { homeLanguage?: unknown; childName?: unknown; history?: unknown; end?: unknown; topic?: unknown };
   try {
     body = await req.json();

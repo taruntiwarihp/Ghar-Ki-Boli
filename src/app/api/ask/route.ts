@@ -4,6 +4,7 @@
 
 import { chat, SarvamError } from '@/lib/sarvam';
 import { codeName } from '@/lib/langs';
+import { limit } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -17,6 +18,8 @@ Rules:
 - No markdown, no emojis, no lists.`;
 
 export async function POST(req: Request) {
+  const limited = limit(req);
+  if (limited) return limited;
   let body: { question?: unknown; languageCode?: unknown; facts?: unknown };
   try {
     body = await req.json();

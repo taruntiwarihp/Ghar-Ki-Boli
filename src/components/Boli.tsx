@@ -64,6 +64,7 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     if (!res.ok) throw new Error(body.error ?? 'Boli could not answer');
     const next = [...history, { who: 'boli' as const, text: body.reply }];
     setLines(next);
+    if (!running.current) return next; // "End chat" was tapped while Boli was thinking
     setPhase('talking');
     await speak(body.reply, lang.code);
     return next;

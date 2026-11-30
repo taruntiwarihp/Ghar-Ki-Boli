@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { scoreAttempt, SOUNDS, WORDS, type Result, type Sound } from '@/lib/practice';
 import { closeMic, openMic, recordClip } from '@/lib/recorder';
 import { addPractice, today, type Profile } from '@/lib/store';
-import { speak, transcribe } from '@/lib/voice';
+import { speak, stopSpeaking, transcribe } from '@/lib/voice';
 import { Icon } from './Icon';
 
 const ROUND = 5;
@@ -30,6 +30,8 @@ export function Practice({ profile, onSaved }: { profile: Profile; onSaved: () =
   }
 
   async function sayIt() {
+    // Stop "Hear it" / "Well done!" first, or the mic records the app saying the word.
+    stopSpeaking();
     setError('');
     setLast(null);
     let stream: MediaStream;

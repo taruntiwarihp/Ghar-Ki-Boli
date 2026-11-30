@@ -7,6 +7,7 @@
 import { speechToText, SarvamError } from '@/lib/sarvam';
 import { estimateClip } from '@/lib/classify';
 import { homeLang } from '@/lib/langs';
+import { limit } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -22,6 +23,8 @@ function ext(type: string): string {
 }
 
 export async function POST(req: Request) {
+  const limited = limit(req);
+  if (limited) return limited;
   let form: FormData;
   try {
     form = await req.formData();
