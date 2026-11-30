@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { addBuckets, EMPTY, total, type Buckets } from '@/lib/classify';
+import { badges as allBadges, newBadges, type Badge } from '@/lib/badges';
+import { addBuckets, classifyWord, EMPTY, total, type Buckets } from '@/lib/classify';
 import { homeLang } from '@/lib/langs';
 import { closeMic, meter, openMic, recordTurn } from '@/lib/recorder';
 import { dayTotals, STAR_WORDS, streak, weekStars } from '@/lib/streak';
@@ -20,6 +21,15 @@ const TOPICS = [
 ];
 
 type Line = { who: 'boli' | 'child'; text: string };
+
+/** Splits text into words, keeping spaces, and marks the home-language words. */
+function splitWords(text: string, script: [number, number]) {
+  return text.split(/(\s+)/).map((part) => {
+    const word = part.replace(/[^\p{L}\p{M}]/gu, '');
+    return { part, word, home: !!word && classifyWord(word, script) === 'home' };
+  });
+}
+
 type Phase = 'idle' | 'thinking' | 'talking' | 'listening' | 'checking' | 'done';
 
 export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
@@ -30,6 +40,8 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
   const [lines, setLines] = useState<Line[]>([]);
   const [words, setWords] = useState(0); // home-language words this chat
   const [newStar, setNewStar] = useState(false);
+  const [saidWords, setSaidWords] = useState<string[]>([]); // this chat only, never saved
+  const [earnedNow, setEarnedNow] = useState<Badge[]>([]);
   const [error, setError] = useState('');
   const [sessions, setSessions] = useState<Session[]>([]);
   const running = useRef(false);
@@ -75,6 +87,10 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     setLines([]);
     setWords(0);
     setNewStar(false);
+    setSaidWords([]);
+    setEarnedNow([]);
+    const badgesBefore = allBadges(sessions);
+    const heard: string[] = [];
     let stream: MediaStream;
     try {
       stream = await openMic();
@@ -109,6 +125,10 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
             homeWords: number;
           };
           text = String(r.transcript ?? '').trim();
+          for (const w of splitWords(text, lang.script)) {
+            if (w.home && !heard.includes(w.word)) heard.push(w.word);
+          }
+          setSaidWords([...heard]);
           said = addBuckets(said, r);
           homeWords += r.homeWords ?? 0;
           talkSec += rec.seconds;
@@ -144,10 +164,12 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
         hasBoth: said.homeSec > 0 && said.englishSec > 0,
         source: 'boli',
         homeWords,
+        topic,
       });
       onSaved();
       const all = loadSessions();
       setSessions(all);
+      setEarnedNow(newBadges(badgesBefore, allBadges(all)));
       const after = dayTotals(all, today());
       if (!hadStar && (after.words >= STAR_WORDS || after.sec >= 15)) setNewStar(true);
     }
@@ -162,7 +184,9 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
 
   async function share() {
     const who = childName || 'Our child';
-    const text = `${who} said ${todayWords} ${lang.name} words today with Boli! ${run > 1 ? `${run}-day streak ★` : '★'} — Ghar Ki Boli`;
+    // The real words make it personal for grandparents: "said पानी, खाना, मम्मी…"
+    const sample = saidWords.slice(0, 8).join(', ');
+    const text = `${who} said ${todayWords} ${lang.name} words today with Boli${sample ? `: ${sample}${saidWords.length > 8 ? '…' : ''}` : ''}! ${run > 1 ? `${run}-day streak ★` : '★'} — Ghar Ki Boli`;
     if (navigator.share) {
       navigator.share({ text }).catch(() => {});
     } else {
@@ -174,6 +198,7 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
   const run = streak(sessions);
   const todayWords = dayTotals(sessions, today()).words;
   const toStar = Math.max(0, STAR_WORDS - todayWords);
+  const badgeList = allBadges(sessions);
   const mood =
     phase === 'talking' ? 'talking'
     : phase === 'listening' ? 'listening'
@@ -250,6 +275,25 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
       </div>
 
       {phase === 'done' && newStar && <div className="earned">★ Star earned today!</div>}
+      {phase === 'done' && saidWords.length > 0 && (
+        <div className="said">
+          <small>{lang.name} words you said</small>
+          <div>{saidWords.map((w) => <mark key={w} className="hw">{w}</mark>)}</div>
+        </div>
+      )}
+      {!active && (
+        <div className="badges">
+          {badgeList.map((b) => (
+            <div key={b.id} className={`badge-st${b.earned ? ' on' : ''}${earnedNow.some((n) => n.id === b.id) ? ' new' : ''}`} title={b.hint}>
+              <span>{b.icon}</span>
+              <small>{b.label}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      {phase === 'done' && earnedNow.length > 0 && (
+        <div className="earned">New badge: {earnedNow.map((b) => `${b.icon} ${b.label}`).join(' · ')}!</div>
+      )}
       {phase === 'done' && todayWords > 0 && (
         <div className="center">
           <button className="ghost" onClick={share}>Share with Dadi / Paati</button>
@@ -263,7 +307,9 @@ export function Boli({ profile, onSaved }: { profile: Profile; onSaved: () => vo
               <div key={i} className="bubble child-b quiet">…</div>
             ) : (
               <div key={i} className={l.who === 'boli' ? 'bubble boli-b' : 'bubble child-b'}>
-                {l.text}
+                {l.who === 'boli'
+                  ? l.text
+                  : splitWords(l.text, lang.script).map((w, j) => (w.home ? <mark key={j} className="hw">{w.part}</mark> : w.part))}
               </div>
             ),
           )}

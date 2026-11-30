@@ -185,8 +185,8 @@ h1 { font-size: 24px; font-weight: 400; margin: 8px 0 4px; }
 .streak { display: grid; }
 .streak b { color: #b06000; font-size: 18px; }
 .streak small { font-weight: 400; color: var(--muted); font-size: 12px; }
-.topics { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 4px 0 18px; }
-.topic { display: grid; justify-items: center; gap: 2px; width: 64px; padding: 8px 0; border: 1px solid var(--line); border-radius: 14px; font-size: 12px; color: var(--muted); }
+.topics { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 4px 0 18px; }
+.topic { display: grid; justify-items: center; gap: 2px; width: 60px; padding: 8px 0; border: 1px solid var(--line); border-radius: 14px; font-size: 12px; color: var(--muted); }
 .topic span { font-size: 24px; }
 .topic.on { border-color: var(--blue); background: var(--blue-soft); color: #174ea6; font-weight: 500; }
 .wordcount { margin: -6px 0 6px; background: var(--home); color: #202124; font-weight: 700; border-radius: 999px; padding: 4px 14px; animation: pop 0.4s ease; }
@@ -195,3 +195,17 @@ h1 { font-size: 24px; font-weight: 400; margin: 8px 0 4px; }
 .confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2.4s ease-in forwards; }
 @keyframes fall { to { transform: translateY(105vh) rotate(540deg); } }
 .bubble.quiet { color: var(--muted); background: var(--soft); }
+
+/* Home-language words light up where they count */
+mark.hw { background: var(--home); color: var(--text); border-radius: 6px; padding: 0 3px; font-weight: 600; animation: pop 0.4s ease; }
+.said { text-align: center; margin: 12px 0; }
+.said small { display: block; color: var(--muted); margin-bottom: 6px; }
+.said div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 18px; }
+
+/* Sticker badges: grey until earned, a bounce when new */
+.badges { display: flex; justify-content: center; gap: 5px; flex-wrap: wrap; margin: 8px 0 4px; }
+.badge-st { display: grid; justify-items: center; width: 60px; padding: 6px 0; border-radius: 14px; border: 1px dashed var(--line); opacity: 0.45; filter: grayscale(1); }
+.badge-st span { font-size: 26px; }
+.badge-st small { font-size: 10.5px; color: var(--muted); text-align: center; }
+.badge-st.on { opacity: 1; filter: none; border-style: solid; border-color: #fde293; background: #fef7e0; }
+.badge-st.new { animation: pop 0.5s ease 3; border-color: var(--home); }

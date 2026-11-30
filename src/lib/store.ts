@@ -20,6 +20,7 @@ export type Session = {
   hasBoth: boolean;
   source?: 'listen' | 'boli'; // 'boli' = the child's own replies in Talk with Boli
   homeWords?: number; // home-language words the child said (Boli chats)
+  topic?: string; // Boli chat topic (for the Storyteller badge)
 };
 
 export type PracticeAttempt = {

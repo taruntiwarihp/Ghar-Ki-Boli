@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     .join('\n');
 
   const user = body.end
-    ? `Conversation so far:\n${history}\n\nThe chat is over. Say a warm, short goodbye: praise ${child} for speaking ${lang.name} and say you will talk again tomorrow. No question this time.`
+    ? `Conversation so far:\n${history}\n\nThe chat is over. Say a warm, short goodbye: praise ${child} for speaking ${lang.name} and say you will talk again tomorrow. Then teach ONE new simple ${lang.name} word for tomorrow, for an everyday thing a child sees (a fruit, an animal, a colour): say the word and, in a few ${lang.name} words, what it is. Under 30 words in total. No question this time.`
     : history
       ? `Conversation so far:\n${history}\n\nWrite Boli's next reply.`
       : `Start the conversation: greet ${child} by name with excitement and ask one easy question on the topic.`;
