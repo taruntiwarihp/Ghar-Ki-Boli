@@ -97,6 +97,7 @@ export function Listen({ profile }: { profile: Profile }) {
             }
           })
           .catch((e) => {
+            if (cancelled.current) return; // a clip finishing after Cancel isn't an error
             failed++;
             setErrors(failed);
             setError(e instanceof Error ? e.message : 'Upload failed');
@@ -169,7 +170,7 @@ export function Listen({ profile }: { profile: Profile }) {
               : 'Tap to start'}
         </div>
         {phase === 'recording' && (
-          <button className="ghost small" onClick={cancel}>Cancel</button>
+          <button className="ghost cancel" onClick={cancel}>Cancel</button>
         )}
       </div>
 

@@ -62,7 +62,11 @@ h1 { font-size: 24px; font-weight: 400; margin: 8px 0 4px; }
 .mic.on { background: var(--wrong); }
 .mic-label { color: var(--muted); font-size: 15px; min-height: 24px; }
 .ring { position: relative; display: grid; place-items: center; }
-.ring::before { content: ''; position: absolute; width: 132px; height: 132px; border-radius: 50%; background: var(--wrong); opacity: 0.15; transform: scale(var(--s, 1)); transition: transform 0.12s; }
+/* pointer-events: none — the pulse is drawn over the mic and used to swallow every Stop tap */
+.ring::before { content: ''; position: absolute; width: 132px; height: 132px; border-radius: 50%; background: var(--wrong); opacity: 0.15; transform: scale(var(--s, 1)); transition: transform 0.12s; pointer-events: none; }
+.ring .mic { position: relative; }
+/* Cancel under the mic: a full-size thumb target (it was ~22 px tall) */
+.hero .ghost.cancel { padding: 12px 28px; margin-top: 6px; min-height: 44px; }
 
 /* Cards: flat, thin border */
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 16px 0; }
