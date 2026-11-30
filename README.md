@@ -28,7 +28,16 @@ Children of Indian families — in Bengaluru, Pune, Dubai or New Jersey — ofte
 | 📊 **Week** | 7-day home-language share, Boli words per day, practice accuracy. A **Sample data** switch shows a full demo week. |
 | ⚙️ **Settings** | Home language, child's name, goal, practice sound, privacy note, delete history. |
 
-## Run it locally (about 2 minutes)
+## Run it with one command (Docker)
+
+```bash
+git clone https://github.com/taruntiwarihp/Ghar-Ki-Boli.git && cd Ghar-Ki-Boli
+docker compose up --build        # open http://localhost:3000
+```
+
+The app starts **without any secret key**: every screen opens and Week's *Sample data* works. For the voice features, copy `.env.example` to `.env.local`, paste a free [Sarvam AI key](https://dashboard.sarvam.ai) after `SARVAM_API_KEY=`, and run the command again.
+
+## Run it locally without Docker (about 2 minutes)
 
 **You need:** [Node.js 22 or newer](https://nodejs.org) and a free [Sarvam AI API key](https://dashboard.sarvam.ai). That's all.
 

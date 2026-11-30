@@ -1,0 +1,12 @@
+# One command:  docker compose up --build   ->  http://localhost:3000
+# Starts with no secret. For the voice features, put SARVAM_API_KEY=... in .env.local
+# (copy .env.example to .env.local first). Without it the app still opens; voice calls say the key is missing.
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    restart: unless-stopped
